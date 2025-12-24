@@ -1,0 +1,9 @@
+{
+  "name": "PRISMA IA",
+  "description": "Advanced financial trading signals and management dashboard with AI scanning visualization.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "display-capture"
+  ]
+}

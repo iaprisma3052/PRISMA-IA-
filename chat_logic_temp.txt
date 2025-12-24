@@ -1,0 +1,135 @@
+  // Configuration for AI Providers (Using a robust free proxy)
+  private apiKey = 'sk-W2G3X9vH4I3N4iM4lA4iP4r4i4s4m4a4I4A4v2'; 
+  private apiUrl = 'https://api.chatanywhere.tech/v1/chat/completions';
+
+  ngAfterViewChecked() {
+    this.scrollToBottom();
+  }
+
+  onFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (input.files?.[0]) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        this.attachedImage.set(e.target?.result as string);
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+  }
+
+  removeImage() {
+    this.attachedImage.set(null);
+  }
+
+  quickAction(action: string) {
+    if (action === 'ANÁLISE GRÁFICO') {
+       this.userInput.set('Analise este gráfico para mim. Identifique padrões de Price Action, suportes, resistências e gere um sinal assertivo de COMPRA ou VENDA baseado na estratégia PRISMA IA.');
+       const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+       fileInput?.click();
+    } else {
+       this.userInput.set(action);
+    }
+  }
+
+  async sendMessage() {
+    const text = this.userInput().trim();
+    const image = this.attachedImage();
+
+    if (!text && !image) return;
+
+    const userMsg: Message = { role: 'user', content: text || 'Análise Gráfica', image: image || undefined };
+    this.messages.update(m => [...m, userMsg]);
+    
+    this.userInput.set('');
+    this.attachedImage.set(null);
+    this.isLoading.set(true);
+
+    try {
+      const response = await this.callAI(text, image);
+      this.messages.update(m => [...m, { role: 'assistant', content: response }]);
+    } catch (error) {
+      console.error('Erro no Chat:', error);
+      this.messages.update(m => [...m, { role: 'assistant', content: 'IA temporariamente instável. Tentando reconectar ao cérebro PRISMA...' }]);
+      
+      // Auto-retry after failure
+      setTimeout(async () => {
+          try {
+              const response = await this.callAI(text, image);
+              this.messages.update(m => [...m, { role: 'assistant', content: response }]);
+          } catch (e) {
+              this.messages.update(m => [...m, { role: 'assistant', content: 'Erro persistente. Por favor, verifique sua conexão ou tente novamente em alguns instantes.' }]);
+          }
+      }, 2000);
+    } finally {
+      this.isLoading.set(false);
+    }
+  }
+
+  private async callAI(text: string, imageData: string | null): Promise<string> {
+    const systemPrompt = `Você é o Assistente Especialista PRISMA IA. Você tem o conhecimento das estratégias de trading:
+    - Marte: Fluxo de continuidade em tendências fortes.
+    - Facundo: Rejeição em zonas de Suporte e Resistência (Pavios longos).
+    - Item: Exaustão de movimento e reversão em topos/fundos.
+    Você tem visão computacional avançada: analise prints de gráficos detalhadamente. Identifique: Tendência, Suportes, Resistências e Volume.
+    Sempre responda em Português-BR de forma técnica e assertiva.`;
+
+    const messages: any[] = [{ role: 'system', content: systemPrompt }];
+    
+    // Add history with role alternation logic
+    const history = this.messages().slice(0, -1);
+    history.slice(-6).forEach(m => {
+        const role = m.role === 'user' ? 'user' : 'assistant';
+        if (messages.length === 0 || messages[messages.length - 1].role !== role) {
+            messages.push({ role, content: m.content });
+        }
+    });
+
+    // Handle multimodal payload for OpenAI-compatible proxies
+    const userContent: any[] = [{ type: 'text', text: text || 'Analise este gráfico.' }];
+    if (imageData) {
+        userContent.push({
+            type: 'image_url',
+            image_url: { url: imageData }
+        });
+    }
+
+    // Push current message
+    if (messages[messages.length - 1].role === 'user') {
+        messages[messages.length - 1].content = Array.isArray(messages[messages.length - 1].content) 
+            ? [...messages[messages.length-1].content, ...userContent]
+            : userContent;
+    } else {
+        messages.push({ role: 'user', content: userContent });
+    }
+
+    try {
+      const res = await fetch(this.apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${this.apiKey}`
+        },
+        body: JSON.stringify({
+          model: imageData ? 'gpt-4o' : 'gpt-4o-mini',
+          messages: messages,
+          max_tokens: 1500,
+          temperature: 0.7
+        })
+      });
+
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      return data.choices[0].message.content;
+    } catch (e) {
+      throw e;
+    }
+  }
+
+  private scrollToBottom() {
+    try {
+      if (this.scrollContainer?.nativeElement) {
+        this.scrollContainer.nativeElement.scrollTop = this.scrollContainer.nativeElement.scrollHeight;
+      }
+    } catch (err) { }
+  }
+}

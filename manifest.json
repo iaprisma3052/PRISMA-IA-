@@ -1,0 +1,21 @@
+{
+    "name": "PRISMA IA - Trading Intelligence",
+    "short_name": "PRISMA IA",
+    "start_url": "./",
+    "display": "standalone",
+    "background_color": "#0a0a0a",
+    "theme_color": "#d500f9",
+    "orientation": "portrait",
+    "icons": [
+        {
+            "src": "src/assets/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "src/assets/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}
